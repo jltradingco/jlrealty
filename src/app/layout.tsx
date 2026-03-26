@@ -17,7 +17,7 @@ const geistMono = localFont({
 
 export const metadata: Metadata = {
   title: "JL Realty",
-  description: "JL Realty — Property Management & Rentals in Atlanta, GA",
+  description: "JL Realty — Property Management & Rentals in Louisville, KY",
 };
 
 export default function RootLayout({

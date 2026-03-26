@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -21,7 +21,23 @@ import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
 
 export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      }
+    >
+      <LoginForm />
+    </Suspense>
+  );
+}
+
+function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const isManager = searchParams.get("role") === "manager";
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
 
@@ -53,6 +69,10 @@ export default function LoginPage() {
     }
 
     const role = authData.user?.user_metadata?.role;
+
+    // Refresh first to ensure cookies are synced before navigating
+    router.refresh();
+
     if (role === "manager") {
       router.push("/manager");
     } else if (role === "tenant") {
@@ -60,7 +80,6 @@ export default function LoginPage() {
     } else {
       router.push("/");
     }
-    router.refresh();
   }
 
   return (
@@ -70,9 +89,11 @@ export default function LoginPage() {
           <Link href="/" className="text-2xl font-bold mb-2 inline-block">
             JL Realty
           </Link>
-          <CardTitle>Sign In</CardTitle>
+          <CardTitle>{isManager ? "Manager Sign In" : "Tenant Sign In"}</CardTitle>
           <CardDescription>
-            Access your tenant or manager portal
+            {isManager
+              ? "Access the property management dashboard"
+              : "Access your tenant portal"}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -110,11 +131,26 @@ export default function LoginPage() {
               Sign In
             </Button>
           </form>
-          <p className="text-sm text-muted-foreground text-center mt-4">
-            <Link href="/" className="hover:underline">
-              Back to Home
-            </Link>
-          </p>
+          <div className="text-sm text-muted-foreground text-center mt-4 space-y-1">
+            {isManager ? (
+              <p>
+                <Link href="/login" className="hover:underline">
+                  Tenant login
+                </Link>
+              </p>
+            ) : (
+              <p>
+                <Link href="/login?role=manager" className="hover:underline">
+                  Manager login
+                </Link>
+              </p>
+            )}
+            <p>
+              <Link href="/" className="hover:underline">
+                Back to Home
+              </Link>
+            </p>
+          </div>
         </CardContent>
       </Card>
     </main>

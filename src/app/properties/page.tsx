@@ -81,7 +81,7 @@ export default function PropertiesPage() {
         <div className="container mx-auto px-4 py-8">
           <h1 className="text-3xl font-bold mb-2">Available Properties</h1>
           <p className="text-muted-foreground mb-8">
-            Browse our rental units across the Atlanta area.
+            Browse our rental units across Louisville, KY.
           </p>
 
           {/* Filters */}

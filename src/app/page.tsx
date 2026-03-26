@@ -16,8 +16,8 @@ export default function HomePage() {
               Welcome to <span className="text-primary">JL Realty</span>
             </h1>
             <p className="mt-4 text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto">
-              Quality rental properties in the greater Atlanta area. Find your
-              next home with professional property management you can trust.
+              Quality rental properties in Louisville, KY. Find your next home
+              with professional property management you can trust.
             </p>
             <div className="mt-8 flex flex-col sm:flex-row gap-4 justify-center">
               <Button asChild size="lg">
@@ -41,7 +41,7 @@ export default function HomePage() {
                 {
                   icon: Building2,
                   title: "60+ Units",
-                  desc: "Wide selection of 1-3 bedroom apartments across Atlanta and Decatur.",
+                  desc: "Wide selection of 1-4 bedroom apartments across Louisville, KY.",
                 },
                 {
                   icon: Users,

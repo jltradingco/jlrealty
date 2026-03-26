@@ -81,16 +81,16 @@ export default function ContactPage() {
                     <div>
                       <p className="font-medium">JL Realty Office</p>
                       <p className="text-sm text-muted-foreground">
-                        123 Peachtree Street NE, Suite 400
+                        123 Main Street, Suite 400
                         <br />
-                        Atlanta, GA 30301
+                        Louisville, KY 40202
                       </p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
                     <Phone className="h-5 w-5 text-primary shrink-0" />
                     <div>
-                      <p className="font-medium">(404) 555-0100</p>
+                      <p className="font-medium">(502) 555-0100</p>
                       <p className="text-sm text-muted-foreground">
                         Mon-Fri, 9am-5pm EST
                       </p>
@@ -99,7 +99,7 @@ export default function ContactPage() {
                   <div className="flex items-center gap-3">
                     <Mail className="h-5 w-5 text-primary shrink-0" />
                     <div>
-                      <p className="font-medium">info@jlrealty.com</p>
+                      <p className="font-medium">info@jlrealty.properties</p>
                       <p className="text-sm text-muted-foreground">
                         We respond within 1-2 business days
                       </p>

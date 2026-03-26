@@ -45,6 +45,9 @@ export function Navbar() {
           <Button asChild size="sm">
             <Link href="/login">Tenant Login</Link>
           </Button>
+          <Button asChild size="sm" variant="outline">
+            <Link href="/login?role=manager">Manager Login</Link>
+          </Button>
         </nav>
 
         {/* Mobile */}
@@ -74,6 +77,11 @@ export function Navbar() {
               <Button asChild size="sm" className="mt-2">
                 <Link href="/login" onClick={() => setOpen(false)}>
                   Tenant Login
+                </Link>
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <Link href="/login?role=manager" onClick={() => setOpen(false)}>
+                  Manager Login
                 </Link>
               </Button>
             </nav>
