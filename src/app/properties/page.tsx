@@ -15,26 +15,37 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Bed, Bath, DollarSign, MapPin, Loader2 } from "lucide-react";
+import { Loader2, Building2, Bed, DollarSign, Home } from "lucide-react";
+
+interface ComplexSummary {
+  name: string;
+  slug: string;
+  totalUnits: number;
+  available: number;
+  occupied: number;
+  bedRange: string;
+  priceMin: number;
+  priceMax: number;
+  city: string;
+  state: string;
+  zip: string;
+}
+
+function toSlug(name: string) {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+}
+
+function getComplexName(address: string) {
+  // Group by the street address (strip unit numbers)
+  return address;
+}
 
 export default function PropertiesPage() {
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
-
-  // Filters
-  const [statusFilter, setStatusFilter] = useState<string>("available");
-  const [bedsFilter, setBedsFilter] = useState<string>("all");
-  const [minPrice, setMinPrice] = useState("");
-  const [maxPrice, setMaxPrice] = useState("");
 
   useEffect(() => {
     async function load() {
@@ -42,174 +53,133 @@ export default function PropertiesPage() {
       const { data } = await supabase
         .from("properties")
         .select("*")
-        .order("address")
-        .order("unit_number");
+        .order("address");
       setProperties(data || []);
       setLoading(false);
     }
     load();
   }, []);
 
-  const filtered = useMemo(() => {
-    return properties.filter((p) => {
-      if (statusFilter !== "all" && p.status !== statusFilter) return false;
-      if (bedsFilter !== "all" && p.bedrooms !== Number(bedsFilter))
-        return false;
-      if (minPrice && p.rent_price < Number(minPrice)) return false;
-      if (maxPrice && p.rent_price > Number(maxPrice)) return false;
-      return true;
-    });
-  }, [properties, statusFilter, bedsFilter, minPrice, maxPrice]);
-
-  const statusColor = (s: string) => {
-    switch (s) {
-      case "available":
-        return "default";
-      case "occupied":
-        return "secondary";
-      case "maintenance":
-        return "destructive";
-      default:
-        return "default";
+  const complexes = useMemo(() => {
+    const map = new Map<string, Property[]>();
+    for (const p of properties) {
+      const name = getComplexName(p.address);
+      if (!map.has(name)) map.set(name, []);
+      map.get(name)!.push(p);
     }
-  };
+
+    const result: ComplexSummary[] = [];
+    map.forEach((units, name) => {
+      const available = units.filter((u) => u.status === "available").length;
+      const occupied = units.filter((u) => u.status === "occupied").length;
+      const beds = Array.from(new Set(units.map((u) => u.bedrooms))).sort(
+        (a, b) => a - b
+      );
+      const prices = units.map((u) => Number(u.rent_price));
+
+      result.push({
+        name,
+        slug: toSlug(name),
+        totalUnits: units.length,
+        available,
+        occupied,
+        bedRange:
+          beds.length === 1
+            ? `${beds[0]}BR`
+            : `${beds[0]}-${beds[beds.length - 1]}BR`,
+        priceMin: Math.min(...prices),
+        priceMax: Math.max(...prices),
+        city: units[0].city,
+        state: units[0].state,
+        zip: units[0].zip,
+      });
+    });
+
+    // Sort: our 3 main properties first, then others
+    const priority = ["saratoga", "henderson-common", "madison-square"];
+    result.sort((a, b) => {
+      const aIdx = priority.indexOf(a.slug);
+      const bIdx = priority.indexOf(b.slug);
+      if (aIdx !== -1 && bIdx !== -1) return aIdx - bIdx;
+      if (aIdx !== -1) return -1;
+      if (bIdx !== -1) return 1;
+      return a.name.localeCompare(b.name);
+    });
+
+    return result;
+  }, [properties]);
 
   return (
     <>
       <Navbar />
       <main className="flex-1">
         <div className="container mx-auto px-4 py-8">
-          <h1 className="text-3xl font-bold mb-2">Available Properties</h1>
+          <h1 className="text-3xl font-bold mb-2">Our Properties</h1>
           <p className="text-muted-foreground mb-8">
-            Browse our rental units across Louisville, KY.
+            Select a community to view available units.
           </p>
-
-          {/* Filters */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8 p-4 border rounded-lg bg-muted/30">
-            <div>
-              <Label className="text-xs">Status</Label>
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All</SelectItem>
-                  <SelectItem value="available">Available</SelectItem>
-                  <SelectItem value="occupied">Occupied</SelectItem>
-                  <SelectItem value="maintenance">Maintenance</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label className="text-xs">Bedrooms</Label>
-              <Select value={bedsFilter} onValueChange={setBedsFilter}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All</SelectItem>
-                  <SelectItem value="1">1 Bed</SelectItem>
-                  <SelectItem value="2">2 Beds</SelectItem>
-                  <SelectItem value="3">3 Beds</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label className="text-xs">Min Price</Label>
-              <Input
-                type="number"
-                placeholder="$0"
-                value={minPrice}
-                onChange={(e) => setMinPrice(e.target.value)}
-              />
-            </div>
-            <div>
-              <Label className="text-xs">Max Price</Label>
-              <Input
-                type="number"
-                placeholder="No max"
-                value={maxPrice}
-                onChange={(e) => setMaxPrice(e.target.value)}
-              />
-            </div>
-          </div>
 
           {loading ? (
             <div className="flex justify-center py-20">
               <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
             </div>
-          ) : filtered.length === 0 ? (
+          ) : complexes.length === 0 ? (
             <p className="text-center text-muted-foreground py-20">
-              No properties match your filters.
+              No properties found.
             </p>
           ) : (
-            <>
-              <p className="text-sm text-muted-foreground mb-4">
-                Showing {filtered.length} of {properties.length} properties
-              </p>
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filtered.map((property) => (
-                  <Card key={property.id} className="flex flex-col">
-                    <div className="h-40 bg-muted rounded-t-lg flex items-center justify-center">
-                      <MapPin className="h-12 w-12 text-muted-foreground/30" />
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {complexes.map((c) => (
+                <Link key={c.slug} href={`/properties/${c.slug}`}>
+                  <Card className="h-full hover:shadow-lg transition-shadow cursor-pointer border-2 hover:border-primary/30">
+                    <div className="h-44 bg-gradient-to-br from-primary/10 via-muted to-primary/5 rounded-t-lg flex items-center justify-center">
+                      <Building2 className="h-16 w-16 text-primary/40" />
                     </div>
-                    <CardHeader className="pb-2">
-                      <div className="flex items-start justify-between">
-                        <CardTitle className="text-base leading-tight">
-                          {property.address}
-                          {property.unit_number &&
-                            `, Unit ${property.unit_number}`}
-                        </CardTitle>
-                        <Badge variant={statusColor(property.status) as "default" | "secondary" | "destructive"}>
-                          {property.status}
-                        </Badge>
-                      </div>
-                      <p className="text-xs text-muted-foreground">
-                        {property.city}, {property.state} {property.zip}
+                    <CardHeader className="pb-3">
+                      <CardTitle className="text-xl">{c.name}</CardTitle>
+                      <p className="text-sm text-muted-foreground">
+                        {c.city}, {c.state} {c.zip}
                       </p>
                     </CardHeader>
-                    <CardContent className="flex-1 pb-2">
-                      <p className="text-sm text-muted-foreground line-clamp-2">
-                        {property.description}
-                      </p>
-                      <div className="flex items-center gap-4 mt-3 text-sm">
-                        <span className="flex items-center gap-1">
-                          <Bed className="h-4 w-4" /> {property.bedrooms} bed
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <Bath className="h-4 w-4" /> {property.bathrooms}{" "}
-                          bath
-                        </span>
-                        <span className="flex items-center gap-1 font-semibold">
-                          <DollarSign className="h-4 w-4" />
-                          {Number(property.rent_price).toLocaleString()}/mo
-                        </span>
+                    <CardContent className="pb-3">
+                      <div className="grid grid-cols-2 gap-3 text-sm">
+                        <div className="flex items-center gap-2">
+                          <Home className="h-4 w-4 text-muted-foreground" />
+                          <span>
+                            <strong>{c.totalUnits}</strong> units
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Bed className="h-4 w-4 text-muted-foreground" />
+                          <span>{c.bedRange}</span>
+                        </div>
+                        <div className="flex items-center gap-2 col-span-2">
+                          <DollarSign className="h-4 w-4 text-muted-foreground" />
+                          <span>
+                            ${c.priceMin.toLocaleString()} – $
+                            {c.priceMax.toLocaleString()}/mo
+                          </span>
+                        </div>
                       </div>
                     </CardContent>
-                    <CardFooter>
-                      {property.status === "available" ? (
-                        <Button asChild className="w-full" size="sm">
-                          <Link href={`/apply?property=${property.id}`}>
-                            Apply Now
-                          </Link>
+                    <CardFooter className="pt-0">
+                      <div className="flex items-center justify-between w-full">
+                        {c.available > 0 ? (
+                          <Badge variant="default">
+                            {c.available} available
+                          </Badge>
+                        ) : (
+                          <Badge variant="secondary">Fully occupied</Badge>
+                        )}
+                        <Button variant="ghost" size="sm" tabIndex={-1}>
+                          View Units →
                         </Button>
-                      ) : (
-                        <Button
-                          className="w-full"
-                          size="sm"
-                          variant="secondary"
-                          disabled
-                        >
-                          {property.status === "occupied"
-                            ? "Occupied"
-                            : "Under Maintenance"}
-                        </Button>
-                      )}
+                      </div>
                     </CardFooter>
                   </Card>
-                ))}
-              </div>
-            </>
+                </Link>
+              ))}
+            </div>
           )}
         </div>
       </main>
