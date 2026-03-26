@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { cn } from "@/lib/utils";
+import { Toaster } from "@/components/ui/toaster";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -16,7 +17,7 @@ const geistMono = localFont({
 
 export const metadata: Metadata = {
   title: "JL Realty",
-  description: "JL Realty — Real Estate Platform",
+  description: "JL Realty — Property Management & Rentals in Atlanta, GA",
 };
 
 export default function RootLayout({
@@ -30,10 +31,11 @@ export default function RootLayout({
         className={cn(
           geistSans.variable,
           geistMono.variable,
-          "antialiased"
+          "antialiased min-h-screen flex flex-col"
         )}
       >
         {children}
+        <Toaster />
       </body>
     </html>
   );
